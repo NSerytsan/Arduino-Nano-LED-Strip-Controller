@@ -243,7 +243,7 @@ void loop()
 
   case STATE_FADING:
 
-    if (sensor_state)
+    if (sensor_state || !switch_state)
     {
       change_state(STATE_ON);
       break;

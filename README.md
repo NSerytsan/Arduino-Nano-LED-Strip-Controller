@@ -3,7 +3,7 @@
 Addressable RGB LED strip driven by an Arduino Nano using PlatformIO and FastLED.
 This is the first stage of a small embedded project: a motion- and touch-controlled night light.
 
-> **Status:** work in progress. Motion- and touch-controlled night light works; phone control and battery power are next.
+> **Status:** work in progress. Motion- and touch-controlled night light works;  battery power is next.
 
 ![WS2812B strip controlled by Arduino Nano](docs/demo1.jpg)
 
@@ -16,6 +16,7 @@ This is the first stage of a small embedded project: a motion- and touch-control
 | 5 V power supply | USB charger |
 | Touch button | TTP223B |
 | Sensor | HC-SR501 with jumper in retriggerable position |
+| Switches | SS-12F15 where LOW is lamp mode and HIGH is night light mode |
 
 ## Wiring
 
@@ -36,6 +37,16 @@ This is the first stage of a small embedded project: a motion- and touch-control
 | VCC | External 5 V supply (+) |
 | GND | Common GND |
 | SIG | Arduino pin D3 |
+
+| ON/OFF SS-12F15 switch | Connects to |
+|---|---|
+| right | External 5 V supply (+) |
+| centre | Wires that power everything else |
+
+| Lamp/Night mode SS-12F15 switch | Connects to |
+|---|---|
+| SIG (left) | Arduino pin D5 |
+| centre | Common GND |
 
 Notes:
 
@@ -69,12 +80,16 @@ Edit the constants at the top of `src/main.cpp`:
 constexpr uint8_t LED_PIN = 4;
 constexpr uint8_t BUTTON_PIN = 2;
 constexpr uint8_t SENSOR_PIN = 3;
+constexpr uint8_t MODE_SWITCH_PIN = 5;
 
 constexpr uint16_t NUM_LEDS = 60;
 constexpr uint8_t BRIGHTNESS = 50; // 0-255, keep low while testing
 constexpr uint8_t TAIL_FADE = 64;
 constexpr uint8_t BREATH_MIN = 5;
 constexpr uint8_t MODE_NUM = 3;
+
+const unsigned long WAIT_INTERVAL = 600000UL; // 10 min without motion
+const unsigned long FADE_INTERVAL = 10000UL;  // 10 s fade-out
 
 ```
 
@@ -84,9 +99,11 @@ If colors look wrong (e.g. red shows as green), change the color order in `addLe
 
 | State | Behavior |
 |---|---|
-| OFF | Strip is dark; waiting for motion. |
-| ON | Strip shows the last used mode. Each motion event restarts a 10-minute timer. Touching the button switches the mode. |
-| FADING | After 10 minutes without motion, brightness fades to zero over 10 seconds. Motion during the fade switches the strip back on immediately. |
+| OFF | Strip is dark. Motion (night-light mode) or the lamp switch turns it on. |
+| ON | Strip shows the last used animation. In night-light mode every motion event restarts a 10-minute timer; in lamp mode the timer is disabled. The touch button switches the animation. |
+| FADING | After 10 minutes without motion, brightness fades to zero over 10 seconds. Motion or switching to lamp mode turns the strip back on immediately. |
+
+The mode switch selects the behavior: closed to GND (LOW) is lamp mode, open (HIGH) is night-light mode.
 
 ## Demo
 
@@ -100,9 +117,9 @@ If colors look wrong (e.g. red shows as green), change the color order in `addLe
 - [x] Mode and stateswitching with a state machine
 - [x] Touch button (TTP223B): switch modes
 - [x] Motion sensor (HC-SR501): light on when someone approaches
+- [x] ON/OFF switch and night light/lamp mode switch 
 
 ## Roadmap
 
-- [ ] Phone control (Bluetooth or Wi-Fi): color and brightness
 - [ ] Battery power (TP4056 + MT3608)
 
